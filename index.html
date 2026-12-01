@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="提詞器">
+<title>鏡像提詞器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@400;700&family=LXGW+WenKai+TC:wght@400;700&family=Huninn&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet studio tool, calm and exact, nothing in the way of the words
+   IDEA: a broadcast prompter rig — a script desk, then the glass with an ON AIR light
+   PICTURE: the live preview pane is the picture; the full-screen prompter is the product
+   COLOUR and TYPE: charcoal desk, white paper, one on-air red; PingFang/Noto Sans TC
+   LAYOUT: script left, settings right on iPad landscape; stacked in portrait */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#151619);--panel:light-dark(#ffffff,#1f2024);--ink:light-dark(#18191c,#ecebe7);--mute:light-dark(#6b6c70,#9a9b9f);--line:light-dark(#dddcd7,#323338);--red:#e5372b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#editor{min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px}
+h1{font-size:28px;line-height:1.05;margin:0;display:flex;align-items:center;gap:10px}
+.lamp{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 22%,transparent)}
+.grow{flex:1}
+.go{background:var(--red);color:#fff;border:0;border-radius:14px;padding:0 26px;height:52px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.go:active{transform:scale(.97)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.write{display:flex;flex-direction:column;min-height:55vh}
+.write .top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--mute);font-size:14px;gap:10px;flex-wrap:wrap}
+textarea{flex:1;width:100%;border:0;background:transparent;resize:none;padding:16px;font-size:18px;line-height:1.7;outline:none}
+.small{border:1px solid var(--line);background:transparent;border-radius:10px;height:36px;padding:0 12px;font-size:14px}
+aside{display:flex;flex-direction:column;gap:14px}
+.preview{height:180px;border-radius:16px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.preview .pv{position:absolute;inset:0;overflow:hidden}
+.preview .pvt{white-space:pre-wrap;padding:20px 8%;font-size:22px}
+.preview .tag{position:absolute;right:10px;top:8px;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:2px 8px;z-index:2}
+.set{padding:6px 16px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row label{font-size:15px}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.row.two{grid-template-columns:5.5em minmax(0,1fr)}
+input[type=range]{width:100%;accent-color:var(--red);height:36px}
+select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;height:40px;border:1px solid var(--line);background:transparent;border-radius:10px;font-size:14px;white-space:nowrap;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{color:var(--mute);font-size:13px;padding:2px 4px}
+
+/* prompter */
+#prompter{position:fixed;inset:0;display:none;z-index:10;overflow:hidden}
+#prompter.on{display:block}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#scroller{position:absolute;left:0;right:0;top:0;white-space:pre-wrap;word-break:break-word;will-change:transform}
+#guide{position:absolute;left:0;right:0;top:35%;height:0;pointer-events:none}
+#guide::before,#guide::after{content:"";position:absolute;top:-14px;border:14px solid transparent}
+#guide::before{left:0;border-left:20px solid var(--red)}
+#guide::after{right:0;border-right:20px solid var(--red)}
+#guide.band{border-top:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
+#count{position:absolute;inset:0;display:none;place-items:center;font-size:min(40vw,40vh);font-weight:700;color:var(--red);pointer-events:none}
+#bar{position:absolute;left:0;top:0;height:4px;background:var(--red);width:0;z-index:3}
+#ctl{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(20,20,22,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:18px;padding:8px;transition:opacity .35s;z-index:4;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+#ctl.hide{opacity:0;pointer-events:none}
+#ctl button{min-width:48px;height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:16px;padding:0 12px;white-space:nowrap}
+#ctl button.main{background:var(--red);min-width:72px;font-weight:700}
+#ctl .grp{display:flex;align-items:center;gap:4px}
+#ctl .val{min-width:3.4em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:#ddd}
+#ctl .sep{width:1px;height:30px;background:rgba(255,255,255,.2);margin:0 4px}
+@media(prefers-reduced-motion:reduce){#ctl{transition:none}}
+</style>
+</head>
+<body>
+<div id="editor">
+  <header>
+    <h1><span class="lamp"></span>鏡像提詞器</h1>
+    <span class="grow"></span>
+    <button class="go" id="start">▶ 開始提詞</button>
+  </header>
+  <main>
+    <section class="card write">
+      <div class="top"><span id="stat">0 字</span><span style="display:flex;gap:8px"><button class="small" id="paste">貼上</button><button class="small" id="clear">清空</button></span></div>
+      <textarea id="text" placeholder="在這裡輸入或貼上講稿…" spellcheck="false"></textarea>
+    </section>
+    <aside>
+      <div class="preview" id="pvBox"><span class="tag" id="pvTag">預覽</span><div class="pv" id="pv"><div class="pvt" id="pvt"></div></div></div>
+      <div class="card set">
+        <div class="row"><label for="fs">字級</label><input type="range" id="fs" min="24" max="200" step="2"><output id="fsO"></output></div>
+        <div class="row two"><label for="ff">字體</label><select id="ff"></select></div>
+        <div class="row"><label for="sp">滾動速度</label><input type="range" id="sp" min="1" max="40" step="1"><output id="spO"></output></div>
+        <div class="row"><label for="lh">行距</label><input type="range" id="lh" min="1.1" max="2.4" step="0.1"><output id="lhO"></output></div>
+        <div class="row"><label for="mg">左右邊界</label><input type="range" id="mg" min="0" max="30" step="1"><output id="mgO"></output></div>
+        <div class="row two"><label>粗細</label><div class="seg" data-k="bold"><button data-v="0">一般</button><button data-v="1">粗體</button></div></div>
+        <div class="row two"><label>對齊</label><div class="seg" data-k="align"><button data-v="left">靠左</button><button data-v="center">置中</button></div></div>
+        <div class="row two"><label>配色</label><div class="seg" data-k="theme"><button data-v="wb">白字黑底</button><button data-v="yb">黃字黑底</button><button data-v="bw">黑字白底</button></div></div>
+        <div class="row two"><label>鏡像</label><div class="seg"><button id="mx">左右鏡像</button><button id="my">上下翻轉</button></div></div>
+        <div class="row two"><label>輔助</label><div class="seg"><button id="gd">閱讀線</button><button id="cd">倒數 3 秒</button></div></div>
+      </div>
+      <p class="note">提詞時：點畫面＝播放／暫停，上下拖曳＝手動捲動。藍牙鍵盤：空白鍵播放、↑↓ 調速度、←→ 調字級。所有設定與講稿會自動記在這台 iPad 上。</p>
+    </aside>
+  </main>
+</div>
+
+<div id="prompter">
+  <div id="bar"></div>
+  <div id="stage"><div id="scroller"></div><div id="guide"></div><div id="count"></div></div>
+  <div id="ctl">
+    <button id="back">✕ 編輯</button>
+    <button id="top">⤒ 開頭</button>
+    <span class="sep"></span>
+    <span class="grp"><button id="slow">－</button><span class="val" id="spV"></span><button id="fast">＋</button></span>
+    <button class="main" id="play">▶</button>
+    <span class="grp"><button id="fsDn">A－</button><span class="val" id="fsV"></span><button id="fsUp">A＋</button></span>
+    <span class="sep"></span>
+    <button id="mx2">⇋ 鏡像</button>
+    <button id="full">⛶ 全螢幕</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const FONTS=[
+ ['sys','系統黑體（蘋方）','-apple-system,"PingFang TC","Heiti TC",sans-serif'],
+ ['noto','思源黑體','"Noto Sans TC","PingFang TC",sans-serif'],
+ ['serif','思源宋體','"Noto Serif TC","Songti TC",serif'],
+ ['kai','霞鶩文楷','"LXGW WenKai TC","Kaiti TC",serif'],
+ ['huninn','粉圓體','"Huninn","PingFang TC",sans-serif'],
+ ['songti','系統宋體','"Songti TC","Noto Serif TC",serif'],
+ ['helv','Helvetica（英文）','"Helvetica Neue",Helvetica,Arial,sans-serif'],
+ ['georgia','Georgia（英文）','Georgia,"Times New Roman",serif']];
+const THEMES={wb:['#ffffff','#000000'],yb:['#ffe14d','#000000'],bw:['#111111','#ffffff']};
+const DEF={fs:72,ff:'sys',sp:10,lh:1.5,mg:8,bold:'1',align:'left',theme:'wb',mx:true,my:false,gd:true,cd:true};
+const SAMPLE='（範例講稿，可直接刪掉換成你的內容）\n\n大家好，歡迎收看今天的節目。\n\n今天想跟大家聊聊，怎麼用一台 iPad 就做出專業的提詞效果。\n\n把 iPad 放在提詞玻璃下方，打開「左右鏡像」，文字反射到玻璃上就會是正的。\n\n速度可以隨時用下方的 ＋／－ 調整，點一下畫面就能暫停。\n\n好，我們開始吧！';
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('tp-set')||'{}'))}catch(e){}
+let txt=SAMPLE;try{const t=localStorage.getItem('tp-text');if(t!==null)txt=t}catch(e){}
+const save=()=>{try{localStorage.setItem('tp-set',JSON.stringify(S));localStorage.setItem('tp-text',$('text').value)}catch(e){}};
+
+$('ff').innerHTML=FONTS.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join('');
+$('text').value=txt;
+
+const fontOf=k=>(FONTS.find(f=>f[0]===k)||FONTS[0])[2];
+function styleText(el,scale){
+  const [c,b]=THEMES[S.theme]||THEMES.wb;
+  el.style.fontFamily=fontOf(S.ff);el.style.fontSize=(S.fs*scale)+'px';
+  el.style.lineHeight=S.lh;el.style.fontWeight=S.bold==='1'?700:400;
+  el.style.textAlign=S.align;el.style.color=c;
+  el.style.paddingLeft=el.style.paddingRight=S.mg+'%';
+  return b;
+}
+const mirrorT=()=>`scale(${S.mx?-1:1},${S.my?-1:1})`;
+
+function render(){
+  $('fs').value=S.fs;$('fsO').textContent=S.fs;
+  $('ff').value=S.ff;
+  $('sp').value=S.sp;$('spO').textContent=S.sp;
+  $('lh').value=S.lh;$('lhO').textContent=(+S.lh).toFixed(1);
+  $('mg').value=S.mg;$('mgO').textContent=S.mg+'%';
+  document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[g.dataset.k])))));
+  ['mx','my','gd','cd'].forEach(k=>$(k).setAttribute('aria-pressed',String(!!S[k])));
+  const pvt=$('pvt');pvt.textContent=$('text').value.slice(0,300)||'（尚無內容）';
+  const bg=styleText(pvt,.3);$('pvBox').style.background=bg;
+  $('pv').style.transform=mirrorT();
+  $('pvTag').textContent='預覽'+(S.mx?'・左右鏡像':'')+(S.my?'・上下翻轉':'');
+  const n=$('text').value.replace(/\s/g,'').length;
+  $('stat').textContent=n+' 字・約 '+Math.max(1,Math.round(n/240))+' 分鐘';
+  save();
+}
+const bindRange=(id,num)=>$(id).addEventListener('input',e=>{S[id]=num?+e.target.value:e.target.value;render()});
+bindRange('fs',1);bindRange('sp',1);bindRange('lh',1);bindRange('mg',1);
+$('ff').addEventListener('change',e=>{S.ff=e.target.value;render()});
+document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render()}));
+['mx','my','gd','cd'].forEach(k=>$(k).addEventListener('click',()=>{S[k]=!S[k];render()}));
+$('text').addEventListener('input',render);
+$('clear').addEventListener('click',()=>{if($('text').value&&!$('clear').dataset.arm){$('clear').dataset.arm=1;$('clear').textContent='再按一次確認';setTimeout(()=>{delete $('clear').dataset.arm;$('clear').textContent='清空'},2500);return}$('text').value='';delete $('clear').dataset.arm;$('clear').textContent='清空';render();$('text').focus()});
+$('paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){$('text').value=t;render()}}catch(e){$('text').focus();$('paste').textContent='請長按貼上';setTimeout(()=>$('paste').textContent='貼上',2500)}});
+
+/* ---------- prompter ---------- */
+const P=$('prompter'),stage=$('stage'),sc=$('scroller');
+let y=0,playing=false,last=0,raf=0,hideT=0,lock=null,cdT=0;
+const maxY=()=>Math.max(0,sc.offsetHeight-stage.clientHeight);
+const pxPerSec=()=>S.sp*S.sp*0.6+S.sp*8;
+function layout(){
+  const bg=styleText(sc,1);P.style.background=bg;
+  sc.style.paddingTop=(stage.clientHeight*.35)+'px';sc.style.paddingBottom=(stage.clientHeight*.65)+'px';
+  stage.style.transform=mirrorT();
+  $('guide').style.display=S.gd?'block':'none';$('guide').className=S.gd?'band':'';
+  $('spV').textContent='速 '+S.sp;$('fsV').textContent=S.fs;
+  $('mx2').style.background=S.mx?'rgba(229,55,43,.55)':'';
+  draw();
+}
+function draw(){y=Math.min(Math.max(0,y),maxY());sc.style.transform=`translate3d(0,${-y}px,0)`;const m=maxY();$('bar').style.width=(m?y/m*100:0)+'%'}
+function tick(t){if(!playing)return;const dt=Math.min(.1,(t-last)/1000);last=t;y+=pxPerSec()*dt;draw();if(y>=maxY()){pause();showCtl();return}raf=requestAnimationFrame(tick)}
+async function wake(on){try{if(on&&'wakeLock'in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+function play(){if(y>=maxY())y=0;clearInterval(cdT);if(S.cd){let n=3;const c=$('count');c.style.display='grid';c.textContent=n;$('play').textContent='❚❚';playing='cd';cdT=setInterval(()=>{n--;if(n>0)c.textContent=n;else{clearInterval(cdT);c.style.display='none';run()}},1000)}else run();wake(true);hideSoon()}
+function run(){playing=true;$('play').textContent='❚❚';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function pause(){playing=false;clearInterval(cdT);$('count').style.display='none';cancelAnimationFrame(raf);$('play').textContent='▶';showCtl()}
+const toggle=()=>playing?pause():play();
+function showCtl(){$('ctl').classList.remove('hide');clearTimeout(hideT);if(playing)hideSoon()}
+function hideSoon(){clearTimeout(hideT);hideT=setTimeout(()=>{if(playing)$('ctl').classList.add('hide')},2500)}
+function open(){save();sc.textContent=$('text').value||'（尚無內容）';P.classList.add('on');document.body.style.overflow='hidden';y=0;$('play').textContent='▶';requestAnimationFrame(layout);showCtl()}
+function close(){pause();wake(false);P.classList.remove('on');document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}render()}
+function setSp(d){S.sp=Math.min(40,Math.max(1,S.sp+d));$('spV').textContent='速 '+S.sp;save();showCtl()}
+function setFs(d){const r=maxY()?y/maxY():0;S.fs=Math.min(200,Math.max(24,S.fs+d));layout();y=r*maxY();draw();save();showCtl()}
+
+$('start').addEventListener('click',open);
+$('back').addEventListener('click',close);
+$('play').addEventListener('click',toggle);
+$('top').addEventListener('click',()=>{y=0;draw();showCtl()});
+$('slow').addEventListener('click',()=>setSp(-1));$('fast').addEventListener('click',()=>setSp(1));
+$('fsDn').addEventListener('click',()=>setFs(-6));$('fsUp').addEventListener('click',()=>setFs(6));
+$('mx2').addEventListener('click',()=>{S.mx=!S.mx;layout();save();showCtl()});
+$('full').addEventListener('click',()=>{try{const el=document.documentElement;const fs=document.fullscreenElement||document.webkitFullscreenElement;if(fs){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const p=r.call(el);if(p&&p.catch)p.catch(()=>{})}}}catch(e){}setTimeout(layout,400)});
+
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag={sy:e.clientY,y0:y,moved:false,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch(_){}});
+stage.addEventListener('pointermove',e=>{if(!drag)return;let dy=e.clientY-drag.sy;if(S.my)dy=-dy;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){y=drag.y0-dy;draw();showCtl()}});
+const end=()=>{if(!drag)return;const m=drag.moved;drag=null;if(!m){toggle();showCtl()}};
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();y+=S.my?-e.deltaY:e.deltaY;draw()},{passive:false});
+
+document.addEventListener('keydown',e=>{
+  if(!P.classList.contains('on'))return;
+  const k=e.key;
+  if(k===' '||k==='Enter'){e.preventDefault();toggle()}
+  else if(k==='ArrowUp'){e.preventDefault();setSp(1)}
+  else if(k==='ArrowDown'){e.preventDefault();setSp(-1)}
+  else if(k==='ArrowRight'){e.preventDefault();setFs(6)}
+  else if(k==='ArrowLeft'){e.preventDefault();setFs(-6)}
+  else if(k==='PageDown'){e.preventDefault();y+=stage.clientHeight*.4;draw()}
+  else if(k==='PageUp'){e.preventDefault();y-=stage.clientHeight*.4;draw()}
+  else if(k==='Escape')close();
+});
+const ro=new ResizeObserver(()=>{if(P.classList.contains('on')){const r=maxY()?y/maxY():0;layout();y=r*maxY();draw()}});ro.observe(stage);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing===true)wake(true)});
+render();
+}
+</script>
+</body>
+</html>
