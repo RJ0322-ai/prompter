@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,6 +21,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,select,input{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -69,13 +71,15 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 #guide.band{border-top:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
 #count{position:absolute;inset:0;display:none;place-items:center;font-size:min(40vw,40vh);font-weight:700;color:var(--red);pointer-events:none}
 #bar{position:absolute;left:0;top:0;height:4px;background:var(--red);width:0;z-index:3}
-#ctl{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(20,20,22,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:18px;padding:8px;transition:opacity .35s;z-index:4;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+#ctl{position:absolute;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:calc(100% - 24px);display:flex;gap:6px;align-items:center;background:rgba(20,20,22,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:18px;padding:8px;transition:opacity .35s;z-index:4;flex-wrap:wrap;justify-content:center;}
 #ctl.hide{opacity:0;pointer-events:none}
 #ctl button{min-width:48px;height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:16px;padding:0 12px;white-space:nowrap}
 #ctl button.main{background:var(--red);min-width:72px;font-weight:700}
 #ctl .grp{display:flex;align-items:center;gap:4px}
 #ctl .val{min-width:3.4em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:#ddd}
 #ctl .sep{width:1px;height:30px;background:rgba(255,255,255,.2);margin:0 4px}
+@media(max-width:900px){#ctl{gap:4px;padding:6px}#ctl button{min-width:44px;height:44px;padding:0 9px;font-size:15px}#ctl .val{min-width:2.8em;font-size:13px}#ctl .sep{display:none}}
+#ctl.nofs #full{display:none}
 @media(prefers-reduced-motion:reduce){#ctl{transition:none}}
 </style>
 </head>
@@ -102,8 +106,8 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
         <div class="row two"><label>粗細</label><div class="seg" data-k="bold"><button data-v="0">一般</button><button data-v="1">粗體</button></div></div>
         <div class="row two"><label>對齊</label><div class="seg" data-k="align"><button data-v="left">靠左</button><button data-v="center">置中</button></div></div>
         <div class="row two"><label>配色</label><div class="seg" data-k="theme"><button data-v="wb">白字黑底</button><button data-v="yb">黃字黑底</button><button data-v="bw">黑字白底</button></div></div>
-        <div class="row two"><label>鏡像</label><div class="seg"><button id="mx">左右鏡像</button><button id="my">上下翻轉</button></div></div>
-        <div class="row two"><label>輔助</label><div class="seg"><button id="gd">閱讀線</button><button id="cd">倒數 3 秒</button></div></div>
+        <div class="row two"><label>鏡像</label><div class="seg" data-k="mir"><button data-v="none">正常</button><button data-v="h">左右鏡像</button><button data-v="v">上下鏡像</button><button data-v="hv">上下＋左右</button></div></div>
+        <div class="row two"><label>輔助</label><div class="seg"><button id="gd">閱讀線</button><button id="cd">倒數 5 秒</button></div></div>
       </div>
       <p class="note">提詞時：點畫面＝播放／暫停，上下拖曳＝手動捲動。藍牙鍵盤：空白鍵播放、↑↓ 調速度、←→ 調字級。所有設定與講稿會自動記在這台 iPad 上。</p>
     </aside>
@@ -121,7 +125,7 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
     <button class="main" id="play">▶</button>
     <span class="grp"><button id="fsDn">A－</button><span class="val" id="fsV"></span><button id="fsUp">A＋</button></span>
     <span class="sep"></span>
-    <button id="mx2">⇋ 鏡像</button>
+    <button id="mx2">⇋ 左右鏡像</button>
     <button id="full">⛶ 全螢幕</button>
   </div>
 </div>
@@ -139,10 +143,13 @@ const FONTS=[
  ['helv','Helvetica（英文）','"Helvetica Neue",Helvetica,Arial,sans-serif'],
  ['georgia','Georgia（英文）','Georgia,"Times New Roman",serif']];
 const THEMES={wb:['#ffffff','#000000'],yb:['#ffe14d','#000000'],bw:['#111111','#ffffff']};
-const DEF={fs:72,ff:'sys',sp:10,lh:1.5,mg:8,bold:'1',align:'left',theme:'wb',mx:true,my:false,gd:true,cd:true};
+const DEF={fs:72,ff:'sys',sp:10,lh:1.5,mg:8,bold:'1',align:'left',theme:'wb',mir:'h',gd:true,cd:true};
 const SAMPLE='（範例講稿，可直接刪掉換成你的內容）\n\n大家好，歡迎收看今天的節目。\n\n今天想跟大家聊聊，怎麼用一台 iPad 就做出專業的提詞效果。\n\n把 iPad 放在提詞玻璃下方，打開「左右鏡像」，文字反射到玻璃上就會是正的。\n\n速度可以隨時用下方的 ＋／－ 調整，點一下畫面就能暫停。\n\n好，我們開始吧！';
 let S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('tp-set')||'{}'))}catch(e){}
+if(!S.mir)S.mir=(S.mx===false?'':'h')+(S.my?'v':'')||'none';delete S.mx;delete S.my;
+const MIR={none:'正常',h:'左右鏡像',v:'上下鏡像',hv:'上下＋左右'},MK=Object.keys(MIR);
+const fx=()=>S.mir.includes('h'),fy=()=>S.mir.includes('v');
 let txt=SAMPLE;try{const t=localStorage.getItem('tp-text');if(t!==null)txt=t}catch(e){}
 const save=()=>{try{localStorage.setItem('tp-set',JSON.stringify(S));localStorage.setItem('tp-text',$('text').value)}catch(e){}};
 
@@ -158,7 +165,7 @@ function styleText(el,scale){
   el.style.paddingLeft=el.style.paddingRight=S.mg+'%';
   return b;
 }
-const mirrorT=()=>`scale(${S.mx?-1:1},${S.my?-1:1})`;
+const mirrorT=()=>`scale(${fx()?-1:1},${fy()?-1:1})`;
 
 function render(){
   $('fs').value=S.fs;$('fsO').textContent=S.fs;
@@ -167,11 +174,11 @@ function render(){
   $('lh').value=S.lh;$('lhO').textContent=(+S.lh).toFixed(1);
   $('mg').value=S.mg;$('mgO').textContent=S.mg+'%';
   document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[g.dataset.k])))));
-  ['mx','my','gd','cd'].forEach(k=>$(k).setAttribute('aria-pressed',String(!!S[k])));
+  ['gd','cd'].forEach(k=>$(k).setAttribute('aria-pressed',String(!!S[k])));
   const pvt=$('pvt');pvt.textContent=$('text').value.slice(0,300)||'（尚無內容）';
   const bg=styleText(pvt,.3);$('pvBox').style.background=bg;
   $('pv').style.transform=mirrorT();
-  $('pvTag').textContent='預覽'+(S.mx?'・左右鏡像':'')+(S.my?'・上下翻轉':'');
+  $('pvTag').textContent='預覽・'+MIR[S.mir];
   const n=$('text').value.replace(/\s/g,'').length;
   $('stat').textContent=n+' 字・約 '+Math.max(1,Math.round(n/240))+' 分鐘';
   save();
@@ -180,7 +187,7 @@ const bindRange=(id,num)=>$(id).addEventListener('input',e=>{S[id]=num?+e.target
 bindRange('fs',1);bindRange('sp',1);bindRange('lh',1);bindRange('mg',1);
 $('ff').addEventListener('change',e=>{S.ff=e.target.value;render()});
 document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render()}));
-['mx','my','gd','cd'].forEach(k=>$(k).addEventListener('click',()=>{S[k]=!S[k];render()}));
+['gd','cd'].forEach(k=>$(k).addEventListener('click',()=>{S[k]=!S[k];render()}));
 $('text').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{if($('text').value&&!$('clear').dataset.arm){$('clear').dataset.arm=1;$('clear').textContent='再按一次確認';setTimeout(()=>{delete $('clear').dataset.arm;$('clear').textContent='清空'},2500);return}$('text').value='';delete $('clear').dataset.arm;$('clear').textContent='清空';render();$('text').focus()});
 $('paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){$('text').value=t;render()}}catch(e){$('text').focus();$('paste').textContent='請長按貼上';setTimeout(()=>$('paste').textContent='貼上',2500)}});
@@ -196,19 +203,19 @@ function layout(){
   stage.style.transform=mirrorT();
   $('guide').style.display=S.gd?'block':'none';$('guide').className=S.gd?'band':'';
   $('spV').textContent='速 '+S.sp;$('fsV').textContent=S.fs;
-  $('mx2').style.background=S.mx?'rgba(229,55,43,.55)':'';
+  $('mx2').textContent='⇋ '+MIR[S.mir];$('mx2').style.background=S.mir!=='none'?'rgba(229,55,43,.55)':'';
   draw();
 }
 function draw(){y=Math.min(Math.max(0,y),maxY());sc.style.transform=`translate3d(0,${-y}px,0)`;const m=maxY();$('bar').style.width=(m?y/m*100:0)+'%'}
 function tick(t){if(!playing)return;const dt=Math.min(.1,(t-last)/1000);last=t;y+=pxPerSec()*dt;draw();if(y>=maxY()){pause();showCtl();return}raf=requestAnimationFrame(tick)}
 async function wake(on){try{if(on&&'wakeLock'in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
-function play(){if(y>=maxY())y=0;clearInterval(cdT);if(S.cd){let n=3;const c=$('count');c.style.display='grid';c.textContent=n;$('play').textContent='❚❚';playing='cd';cdT=setInterval(()=>{n--;if(n>0)c.textContent=n;else{clearInterval(cdT);c.style.display='none';run()}},1000)}else run();wake(true);hideSoon()}
+function play(){if(y>=maxY())y=0;clearInterval(cdT);if(S.cd){let n=5;const c=$('count');c.style.display='grid';c.textContent=n;$('play').textContent='❚❚';playing='cd';cdT=setInterval(()=>{n--;if(n>0)c.textContent=n;else{clearInterval(cdT);c.style.display='none';run()}},1000)}else run();wake(true);hideSoon()}
 function run(){playing=true;$('play').textContent='❚❚';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
 function pause(){playing=false;clearInterval(cdT);$('count').style.display='none';cancelAnimationFrame(raf);$('play').textContent='▶';showCtl()}
 const toggle=()=>playing?pause():play();
 function showCtl(){$('ctl').classList.remove('hide');clearTimeout(hideT);if(playing)hideSoon()}
 function hideSoon(){clearTimeout(hideT);hideT=setTimeout(()=>{if(playing)$('ctl').classList.add('hide')},2500)}
-function open(){save();sc.textContent=$('text').value||'（尚無內容）';P.classList.add('on');document.body.style.overflow='hidden';y=0;$('play').textContent='▶';requestAnimationFrame(layout);showCtl()}
+function open(){unzoom();save();sc.textContent=$('text').value||'（尚無內容）';P.classList.add('on');document.body.style.overflow='hidden';y=0;$('play').textContent='▶';requestAnimationFrame(layout);showCtl()}
 function close(){pause();wake(false);P.classList.remove('on');document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}render()}
 function setSp(d){S.sp=Math.min(40,Math.max(1,S.sp+d));$('spV').textContent='速 '+S.sp;save();showCtl()}
 function setFs(d){const r=maxY()?y/maxY():0;S.fs=Math.min(200,Math.max(24,S.fs+d));layout();y=r*maxY();draw();save();showCtl()}
@@ -219,15 +226,15 @@ $('play').addEventListener('click',toggle);
 $('top').addEventListener('click',()=>{y=0;draw();showCtl()});
 $('slow').addEventListener('click',()=>setSp(-1));$('fast').addEventListener('click',()=>setSp(1));
 $('fsDn').addEventListener('click',()=>setFs(-6));$('fsUp').addEventListener('click',()=>setFs(6));
-$('mx2').addEventListener('click',()=>{S.mx=!S.mx;layout();save();showCtl()});
+$('mx2').addEventListener('click',()=>{S.mir=MK[(MK.indexOf(S.mir)+1)%MK.length];layout();save();showCtl()});
 $('full').addEventListener('click',()=>{try{const el=document.documentElement;const fs=document.fullscreenElement||document.webkitFullscreenElement;if(fs){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const p=r.call(el);if(p&&p.catch)p.catch(()=>{})}}}catch(e){}setTimeout(layout,400)});
 
 let drag=null;
 stage.addEventListener('pointerdown',e=>{drag={sy:e.clientY,y0:y,moved:false,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch(_){}});
-stage.addEventListener('pointermove',e=>{if(!drag)return;let dy=e.clientY-drag.sy;if(S.my)dy=-dy;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){y=drag.y0-dy;draw();showCtl()}});
+stage.addEventListener('pointermove',e=>{if(!drag)return;let dy=e.clientY-drag.sy;if(fy())dy=-dy;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){y=drag.y0-dy;draw();showCtl()}});
 const end=()=>{if(!drag)return;const m=drag.moved;drag=null;if(!m){toggle();showCtl()}};
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',()=>drag=null);
-stage.addEventListener('wheel',e=>{e.preventDefault();y+=S.my?-e.deltaY:e.deltaY;draw()},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();y+=fy()?-e.deltaY:e.deltaY;draw()},{passive:false});
 
 document.addEventListener('keydown',e=>{
   if(!P.classList.contains('on'))return;
@@ -243,6 +250,15 @@ document.addEventListener('keydown',e=>{
 });
 const ro=new ResizeObserver(()=>{if(P.classList.contains('on')){const r=maxY()?y/maxY():0;layout();y=r*maxY();draw()}});ro.observe(stage);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing===true)wake(true)});
+/* 防止誤觸放大，並在進出提詞時把縮放復原 */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
+function unzoom(){const m=$('vp');const c='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';m.setAttribute('content',c+', minimum-scale=1');setTimeout(()=>m.setAttribute('content',c),60)}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale>1.01)unzoom()});
+const el=document.documentElement;
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches||!(el.requestFullscreen||el.webkitRequestFullscreen))$('ctl').classList.add('nofs');
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>setTimeout(layout,200)));
 render();
 }
 </script>
