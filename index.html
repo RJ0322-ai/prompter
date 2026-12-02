@@ -64,10 +64,15 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 #prompter.on{display:block}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #scroller{position:absolute;left:0;right:0;top:0;white-space:pre-wrap;word-break:break-word;will-change:transform}
-#guide{position:absolute;left:0;right:0;top:35%;height:0;pointer-events:none}
-#guide::before,#guide::after{content:"";position:absolute;top:-14px;border:14px solid transparent}
-#guide::before{left:0;border-left:20px solid var(--red)}
-#guide::after{right:0;border-right:20px solid var(--red)}
+#guide{position:absolute;left:0;right:0;top:35%;height:0;pointer-events:none;z-index:2}
+#guide .h{position:absolute;top:-30px;width:72px;height:60px;pointer-events:auto;touch-action:none;cursor:ns-resize}
+#guide .h.l{left:0}#guide .h.r{right:0}
+#guide.drag{border-top-width:3px!important;border-top-color:var(--red)!important}
+#gTip{position:absolute;left:50%;top:-44px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:15px;border-radius:8px;padding:2px 10px;display:none;white-space:nowrap}
+#guide.drag #gTip{display:block}
+#guide::before,#guide::after{content:"";position:absolute;top:-18px;border:18px solid transparent;pointer-events:none}
+#guide::before{left:0;border-left:26px solid var(--red)}
+#guide::after{right:0;border-right:26px solid var(--red)}
 #guide.band{border-top:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
 #count{position:absolute;inset:0;display:none;place-items:center;font-size:min(40vw,40vh);font-weight:700;color:var(--red);pointer-events:none}
 #bar{position:absolute;left:0;top:0;height:4px;background:var(--red);width:0;z-index:3}
@@ -107,16 +112,17 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
         <div class="row two"><label>對齊</label><div class="seg" data-k="align"><button data-v="left">靠左</button><button data-v="center">置中</button></div></div>
         <div class="row two"><label>配色</label><div class="seg" data-k="theme"><button data-v="wb">白字黑底</button><button data-v="yb">黃字黑底</button><button data-v="bw">黑字白底</button></div></div>
         <div class="row two"><label>鏡像</label><div class="seg" data-k="mir"><button data-v="none">正常</button><button data-v="h">左右鏡像</button><button data-v="v">上下鏡像</button><button data-v="hv">上下＋左右</button></div></div>
+        <div class="row"><label for="gp">閱讀線位置</label><input type="range" id="gp" min="10" max="80" step="1"><output id="gpO"></output></div>
         <div class="row two"><label>輔助</label><div class="seg"><button id="gd">閱讀線</button><button id="cd">倒數 5 秒</button></div></div>
       </div>
-      <p class="note">提詞時：點畫面＝播放／暫停，上下拖曳＝手動捲動。藍牙鍵盤：空白鍵播放、↑↓ 調速度、←→ 調字級。所有設定與講稿會自動記在這台 iPad 上。</p>
+      <p class="note">提詞時：點畫面＝播放／暫停，上下拖曳＝手動捲動，拖動左右兩側的紅色箭頭可以移動閱讀線。藍牙鍵盤：空白鍵播放、↑↓ 調速度、←→ 調字級。所有設定與講稿會自動記在這台 iPad 上。</p>
     </aside>
   </main>
 </div>
 
 <div id="prompter">
   <div id="bar"></div>
-  <div id="stage"><div id="scroller"></div><div id="guide"></div><div id="count"></div></div>
+  <div id="stage"><div id="scroller"></div><div id="guide"><i class="h l"></i><i class="h r"></i><span id="gTip"></span></div><div id="count"></div></div>
   <div id="ctl">
     <button id="back">✕ 編輯</button>
     <button id="top">⤒ 開頭</button>
@@ -143,7 +149,7 @@ const FONTS=[
  ['helv','Helvetica（英文）','"Helvetica Neue",Helvetica,Arial,sans-serif'],
  ['georgia','Georgia（英文）','Georgia,"Times New Roman",serif']];
 const THEMES={wb:['#ffffff','#000000'],yb:['#ffe14d','#000000'],bw:['#111111','#ffffff']};
-const DEF={fs:72,ff:'sys',sp:10,lh:1.5,mg:8,bold:'1',align:'left',theme:'wb',mir:'h',gd:true,cd:true};
+const DEF={fs:72,ff:'sys',sp:10,lh:1.5,mg:8,bold:'1',align:'left',theme:'wb',mir:'h',gd:true,cd:true,gp:35};
 const SAMPLE='（範例講稿，可直接刪掉換成你的內容）\n\n大家好，歡迎收看今天的節目。\n\n今天想跟大家聊聊，怎麼用一台 iPad 就做出專業的提詞效果。\n\n把 iPad 放在提詞玻璃下方，打開「左右鏡像」，文字反射到玻璃上就會是正的。\n\n速度可以隨時用下方的 ＋／－ 調整，點一下畫面就能暫停。\n\n好，我們開始吧！';
 let S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('tp-set')||'{}'))}catch(e){}
@@ -172,7 +178,7 @@ function render(){
   $('ff').value=S.ff;
   $('sp').value=S.sp;$('spO').textContent=S.sp;
   $('lh').value=S.lh;$('lhO').textContent=(+S.lh).toFixed(1);
-  $('mg').value=S.mg;$('mgO').textContent=S.mg+'%';
+  $('gp').value=S.gp;$('gpO').textContent=S.gp+'%';$('mg').value=S.mg;$('mgO').textContent=S.mg+'%';
   document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[g.dataset.k])))));
   ['gd','cd'].forEach(k=>$(k).setAttribute('aria-pressed',String(!!S[k])));
   const pvt=$('pvt');pvt.textContent=$('text').value.slice(0,300)||'（尚無內容）';
@@ -184,7 +190,7 @@ function render(){
   save();
 }
 const bindRange=(id,num)=>$(id).addEventListener('input',e=>{S[id]=num?+e.target.value:e.target.value;render()});
-bindRange('fs',1);bindRange('sp',1);bindRange('lh',1);bindRange('mg',1);
+bindRange('fs',1);bindRange('sp',1);bindRange('lh',1);bindRange('mg',1);bindRange('gp',1);
 $('ff').addEventListener('change',e=>{S.ff=e.target.value;render()});
 document.querySelectorAll('.seg[data-k]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render()}));
 ['gd','cd'].forEach(k=>$(k).addEventListener('click',()=>{S[k]=!S[k];render()}));
@@ -199,13 +205,14 @@ const maxY=()=>Math.max(0,sc.offsetHeight-stage.clientHeight);
 const pxPerSec=()=>S.sp*S.sp*0.6+S.sp*8;
 function layout(){
   const bg=styleText(sc,1);P.style.background=bg;
-  sc.style.paddingTop=(stage.clientHeight*.35)+'px';sc.style.paddingBottom=(stage.clientHeight*.65)+'px';
+  placeGuide();
   stage.style.transform=mirrorT();
-  $('guide').style.display=S.gd?'block':'none';$('guide').className=S.gd?'band':'';
+  $('guide').style.display=S.gd?'block':'none';$('guide').classList.toggle('band',!!S.gd);
   $('spV').textContent='速 '+S.sp;$('fsV').textContent=S.fs;
   $('mx2').textContent='⇋ '+MIR[S.mir];$('mx2').style.background=S.mir!=='none'?'rgba(229,55,43,.55)':'';
   draw();
 }
+function placeGuide(){const h=stage.clientHeight,g=S.gp/100;sc.style.paddingTop=(h*g)+'px';sc.style.paddingBottom=(h*(1-g))+'px';$('guide').style.top=S.gp+'%';$('gTip').textContent='閱讀線 '+S.gp+'%';}
 function draw(){y=Math.min(Math.max(0,y),maxY());sc.style.transform=`translate3d(0,${-y}px,0)`;const m=maxY();$('bar').style.width=(m?y/m*100:0)+'%'}
 function tick(t){if(!playing)return;const dt=Math.min(.1,(t-last)/1000);last=t;y+=pxPerSec()*dt;draw();if(y>=maxY()){pause();showCtl();return}raf=requestAnimationFrame(tick)}
 async function wake(on){try{if(on&&'wakeLock'in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
@@ -229,6 +236,13 @@ $('fsDn').addEventListener('click',()=>setFs(-6));$('fsUp').addEventListener('cl
 $('mx2').addEventListener('click',()=>{S.mir=MK[(MK.indexOf(S.mir)+1)%MK.length];layout();save();showCtl()});
 $('full').addEventListener('click',()=>{try{const el=document.documentElement;const fs=document.fullscreenElement||document.webkitFullscreenElement;if(fs){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const p=r.call(el);if(p&&p.catch)p.catch(()=>{})}}}catch(e){}setTimeout(layout,400)});
 
+let gdrag=false;
+document.querySelectorAll('#guide .h').forEach(h=>{
+  h.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();gdrag=true;$('guide').classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}showCtl()});
+  h.addEventListener('pointermove',e=>{if(!gdrag)return;const r=stage.getBoundingClientRect();let p=(e.clientY-r.top)/r.height*100;if(fy())p=100-p;S.gp=Math.round(Math.min(80,Math.max(10,p)));placeGuide();draw()});
+  const up=()=>{if(!gdrag)return;gdrag=false;$('guide').classList.remove('drag');save()};
+  h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+});
 let drag=null;
 stage.addEventListener('pointerdown',e=>{drag={sy:e.clientY,y0:y,moved:false,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch(_){}});
 stage.addEventListener('pointermove',e=>{if(!drag)return;let dy=e.clientY-drag.sy;if(fy())dy=-dy;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved){y=drag.y0-dy;draw();showCtl()}});
