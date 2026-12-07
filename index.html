@@ -96,6 +96,8 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 #mctl button.main{background:var(--red);min-width:84px;font-weight:700}
 #mctl .mlab{align-self:center;color:#aaa;font-size:14px}#mctl .mval{align-self:center;min-width:2.6em;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 #mctl .mbr{flex-basis:100%;height:0}
+#mctl button:active,#mctl button.hit{filter:brightness(1.8)}
+#mWarn{display:none;background:var(--red);color:#fff;font-size:14px;padding:8px 14px;margin:0 10px 8px;border-radius:10px}#mWarn.on{display:block}
 .mz{display:flex;align-items:center;gap:6px;color:#aaa;font-size:13px}.mz button{width:36px;height:36px;border:0;border-radius:10px;background:#26272b;color:#fff;font-size:16px}#mFs{min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
 #prompter{position:fixed;inset:0;display:none;z-index:10;overflow:hidden}
 #prompter.on{display:block}
@@ -128,7 +130,7 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 <body>
 <div id="editor">
   <header>
-    <h1><span class="lamp"></span>鏡像提詞器</h1><span class="note">v8</span>
+    <h1><span class="lamp"></span>鏡像提詞器</h1><span class="note" id="ver"></span>
     <span class="grow"></span>
     <button class="small" id="monB" style="height:52px;padding:0 16px;font-size:16px">手機監看</button>
     <button class="go" id="start">▶ 開始提詞</button>
@@ -198,12 +200,14 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 </div></div>
 <div id="mon">
   <div id="mbar"><div class="mst" id="wSt"><i></i><span>連線中…</span></div><span id="mSeg"></span><span id="mPct"></span><span class="mz">監看字 <button data-z="-1">－</button><span id="mFs"></span><button data-z="1">＋</button></span></div>
+  <div id="mWarn"></div>
   <div id="mv"><div id="msc"></div><div id="mgl"></div><span id="mState"></span></div>
   <div id="mctl"><span class="mlab">iPad 字級</span><button data-c="fsDn">A－</button><span class="mval" id="mIfs">–</span><button data-c="fsUp">A＋</button><span class="mbr"></span><button data-c="prev">◀段</button><button data-c="slower">－</button><button class="main" data-c="play" id="mPlay">▶</button><button data-c="faster">＋</button><button data-c="next">段▶</button><button data-c="top">⤒</button></div>
 </div>
 <script>
 {
 const $=id=>document.getElementById(id);
+const VER='v9';
 const FONTS=[
  ['sys','系統黑體（蘋方）','-apple-system,"PingFang TC","Heiti TC",sans-serif'],
  ['noto','思源黑體','"Noto Sans TC","PingFang TC",sans-serif'],
@@ -412,7 +416,7 @@ const PFX='mirprompt-';
 function setSt(el,cls,msg){el.className='mst '+cls;el.querySelector('span').textContent=msg}
 let peer=null,conns=[],posT=0;
 const live=()=>conns.filter(c=>c.open);
-function docMsg(){const on=P.classList.contains('on');return{t:'doc',text:segs[cur].t,n:segs[cur].n,i:cur,c:segs.length,st:{ff:S.ff,fs:S.fs,lh:S.lh,mg:S.mg,bold:S.bold,align:S.align,theme:S.theme,gp:S.gp,gd:S.gd},W:on?stage.clientWidth:innerWidth,H:on?stage.clientHeight:innerHeight,on}}
+function docMsg(){const on=P.classList.contains('on');return{t:'doc',v:VER,text:segs[cur].t,n:segs[cur].n,i:cur,c:segs.length,st:{ff:S.ff,fs:S.fs,lh:S.lh,mg:S.mg,bold:S.bold,align:S.align,theme:S.theme,gp:S.gp,gd:S.gd},W:on?stage.clientWidth:innerWidth,H:on?stage.clientHeight:innerHeight,on}}
 function anchor(){const ch=sc.children,n=ch.length;if(!n)return{k:0,f:0,th:1};const pt=parseFloat(sc.style.paddingTop)||0,pb=parseFloat(sc.style.paddingBottom)||0,t=y+pt;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ch[m].offsetTop<=t)lo=m;else hi=m-1}const c=ch[lo];return{k:lo,f:Math.min(1,Math.max(0,(t-c.offsetTop)/(c.offsetHeight||1))),th:Math.max(1,sc.offsetHeight-pt-pb)}}
 function posMsg(){const a=P.classList.contains('on')?anchor():{k:0,f:0,th:1};return{t:'pos',k:a.k,f:a.f,th:a.th,y,max:maxY(),pl:playing===true,cd:playing==='cd',pps:pxPerSec(),sp:S.sp,fs:S.fs,on:P.classList.contains('on')}}
 function sendDoc(){const L=live();if(!L.length)return;const m=docMsg();L.forEach(c=>{try{c.send(m)}catch(e){}})}
@@ -433,7 +437,7 @@ async function startHost(){
     setSt($('hSt'),'ok','已開啟，等待手機連線');showHost(code)});
   p.on('connection',c=>{conns.push(c);
     c.on('open',()=>{c.send(docMsg());c.send(posMsg());monLabel();setSt($('hSt'),'ok','已連線 '+live().length+' 支手機')});
-    c.on('data',d=>{if(d&&d.t==='cmd')remoteCmd(d.a)});
+    c.on('data',d=>{if(d&&d.t==='cmd'){remoteCmd(d.a);setTimeout(()=>{sendDoc();sendPos()},50)}});
     c.on('close',()=>{conns=conns.filter(x=>x!==c);monLabel();setSt($('hSt'),'ok',live().length?'已連線 '+live().length+' 支手機':'已開啟，等待手機連線')});});
   p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
   p.on('error',e=>{
@@ -482,7 +486,7 @@ function wTick(){
 }
 function wData(d){
   if(!d)return;
-  if(d.t==='doc'){const same=W.doc&&W.doc.text===d.text;W.doc=d;if(!same)setLines($('msc'),d.text);wLayout()}
+  if(d.t==='doc'){warn(d.v!==VER?'iPad 和手機的版本不同（iPad '+(d.v||'舊版')+'／手機 '+VER+'），請兩邊都重新整理，手機上的按鍵才會有作用。':'');const same=W.doc&&W.doc.text===d.text;W.doc=d;if(!same)setLines($('msc'),d.text);wLayout()}
   else if(d.t==='pos'){W.k=d.k;W.f=d.f;W.th=d.th||1;W.pl=d.pl;W.pps=d.pps;W.t=performance.now();if(d.fs)$('mIfs').textContent=d.fs;
     $('mPlay').textContent=d.pl||d.cd?'❚❚':'▶';$('mState').textContent=!d.on?'iPad 在編輯畫面':d.cd?'倒數中':d.pl?'播放中・速 '+d.sp:'暫停・速 '+d.sp}
 }
@@ -505,13 +509,22 @@ async function startWatch(code){
     else setSt($('wSt'),'err','連線錯誤：'+e.type);
   });
 }
-$('mon').addEventListener('click',e=>{if(!e.target.closest('#mctl,.mz'))return;const b=e.target.closest('button');if(b&&b.dataset.z){wfs=Math.min(120,Math.max(14,wfs+(+b.dataset.z)*2));try{localStorage.setItem('tp-wfs',String(wfs))}catch(_){}wLayout();return}if(!b||!wConn||!wConn.open)return;wConn.send({t:'cmd',a:b.dataset.c})});
+function warn(m){$('mWarn').textContent=m||'';$('mWarn').classList.toggle('on',!!m)}
+$('mon').addEventListener('click',e=>{
+  if(!e.target.closest('#mctl,.mz'))return;
+  const b=e.target.closest('button');if(!b)return;
+  b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);
+  if(b.dataset.z){wfs=Math.min(120,Math.max(14,wfs+(+b.dataset.z)*2));try{localStorage.setItem('tp-wfs',String(wfs))}catch(_){}wLayout();return}
+  if(!wConn||!wConn.open){warn('還沒連上 iPad，這個按鍵沒有送出。請確認 iPad 已開啟監看。');return}
+  if(W.doc&&W.doc.v!==VER){warn('iPad 和手機的版本不同（iPad '+(W.doc.v||'舊版')+'／手機 '+VER+'），請兩邊都重新整理後再試。');}
+  try{wConn.send({t:'cmd',a:b.dataset.c})}catch(err){warn('送出失敗，連線可能中斷了，正在重新連線…')}
+});
 new ResizeObserver(()=>wLayout()).observe($('mv'));
 
 const wq=new URLSearchParams(location.search).get('watch')||((location.hash.match(/^#watch-(\d{6})$/)||[])[1]);
 if(wq&&/^\d{6}$/.test(wq))startWatch(wq);
 else{try{if(localStorage.getItem('tp-mon')==='1')startHost()}catch(e){}}
-drawKeys();render();
+$('ver').textContent=VER;drawKeys();render();
 }
 </script>
 </body>
