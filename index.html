@@ -94,6 +94,9 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 #mctl{display:flex;gap:8px;padding:12px;justify-content:center;flex-wrap:wrap}
 #mctl button{height:52px;min-width:56px;border:0;border-radius:14px;background:#26272b;color:#fff;font-size:17px;padding:0 14px}
 #mctl button.main{background:var(--red);min-width:84px;font-weight:700}
+#mctl .mlab{align-self:center;color:#aaa;font-size:14px}#mctl .mval{align-self:center;min-width:2.6em;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+#mctl .mbr{flex-basis:100%;height:0}
+.mz{display:flex;align-items:center;gap:6px;color:#aaa;font-size:13px}.mz button{width:36px;height:36px;border:0;border-radius:10px;background:#26272b;color:#fff;font-size:16px}#mFs{min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
 #prompter{position:fixed;inset:0;display:none;z-index:10;overflow:hidden}
 #prompter.on{display:block}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -125,7 +128,7 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
 <body>
 <div id="editor">
   <header>
-    <h1><span class="lamp"></span>鏡像提詞器</h1><span class="note">v7</span>
+    <h1><span class="lamp"></span>鏡像提詞器</h1><span class="note">v8</span>
     <span class="grow"></span>
     <button class="small" id="monB" style="height:52px;padding:0 16px;font-size:16px">手機監看</button>
     <button class="go" id="start">▶ 開始提詞</button>
@@ -194,9 +197,9 @@ select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;ba
   <div class="mrow"><button class="small" id="monX">關閉</button></div>
 </div></div>
 <div id="mon">
-  <div id="mbar"><div class="mst" id="wSt"><i></i><span>連線中…</span></div><span id="mSeg"></span><span id="mPct"></span></div>
+  <div id="mbar"><div class="mst" id="wSt"><i></i><span>連線中…</span></div><span id="mSeg"></span><span id="mPct"></span><span class="mz">監看字 <button data-z="-1">－</button><span id="mFs"></span><button data-z="1">＋</button></span></div>
   <div id="mv"><div id="msc"></div><div id="mgl"></div><span id="mState"></span></div>
-  <div id="mctl"><button data-z="-1">A－</button><span id="mFs" style="align-self:center;min-width:2.4em;text-align:center;color:#aaa;font-variant-numeric:tabular-nums"></span><button data-z="1">A＋</button><button data-c="prev">◀段</button><button data-c="slower">－</button><button class="main" data-c="play" id="mPlay">▶</button><button data-c="faster">＋</button><button data-c="next">段▶</button><button data-c="top">⤒</button></div>
+  <div id="mctl"><span class="mlab">iPad 字級</span><button data-c="fsDn">A－</button><span class="mval" id="mIfs">–</span><button data-c="fsUp">A＋</button><span class="mbr"></span><button data-c="prev">◀段</button><button data-c="slower">－</button><button class="main" data-c="play" id="mPlay">▶</button><button data-c="faster">＋</button><button data-c="next">段▶</button><button data-c="top">⤒</button></div>
 </div>
 <script>
 {
@@ -411,13 +414,13 @@ let peer=null,conns=[],posT=0;
 const live=()=>conns.filter(c=>c.open);
 function docMsg(){const on=P.classList.contains('on');return{t:'doc',text:segs[cur].t,n:segs[cur].n,i:cur,c:segs.length,st:{ff:S.ff,fs:S.fs,lh:S.lh,mg:S.mg,bold:S.bold,align:S.align,theme:S.theme,gp:S.gp,gd:S.gd},W:on?stage.clientWidth:innerWidth,H:on?stage.clientHeight:innerHeight,on}}
 function anchor(){const ch=sc.children,n=ch.length;if(!n)return{k:0,f:0,th:1};const pt=parseFloat(sc.style.paddingTop)||0,pb=parseFloat(sc.style.paddingBottom)||0,t=y+pt;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ch[m].offsetTop<=t)lo=m;else hi=m-1}const c=ch[lo];return{k:lo,f:Math.min(1,Math.max(0,(t-c.offsetTop)/(c.offsetHeight||1))),th:Math.max(1,sc.offsetHeight-pt-pb)}}
-function posMsg(){const a=P.classList.contains('on')?anchor():{k:0,f:0,th:1};return{t:'pos',k:a.k,f:a.f,th:a.th,y,max:maxY(),pl:playing===true,cd:playing==='cd',pps:pxPerSec(),sp:S.sp,on:P.classList.contains('on')}}
+function posMsg(){const a=P.classList.contains('on')?anchor():{k:0,f:0,th:1};return{t:'pos',k:a.k,f:a.f,th:a.th,y,max:maxY(),pl:playing===true,cd:playing==='cd',pps:pxPerSec(),sp:S.sp,fs:S.fs,on:P.classList.contains('on')}}
 function sendDoc(){const L=live();if(!L.length)return;const m=docMsg();L.forEach(c=>{try{c.send(m)}catch(e){}})}
 function sendPos(){const L=live();if(!L.length)return;const m=posMsg();L.forEach(c=>{try{c.send(m)}catch(e){}})}
 function monLabel(){const n=live().length;$('monB').textContent=peer?(n?'手機監看・已連 '+n:'手機監看・等待中'):'手機監看';$('monB').classList.toggle('on',!!peer)}
 function remoteCmd(a){
-  if(!P.classList.contains('on')){if(a==='play'){open();setTimeout(play,250)}else if(a==='prev'||a==='next')goSeg(a==='next'?1:-1);return}
-  if(['play','faster','slower','prev','next','top'].includes(a))doAct(a);
+  if(!P.classList.contains('on')){if(a==='play'){open();setTimeout(play,250)}else if(a==='prev'||a==='next')goSeg(a==='next'?1:-1);else if(a==='fsUp'||a==='fsDn'){S.fs=Math.min(200,Math.max(24,S.fs+(a==='fsUp'?6:-6)));render();sendDoc();sendPos()}return}
+  if(['play','faster','slower','prev','next','top','fsUp','fsDn'].includes(a))doAct(a);
 }
 async function startHost(){
   if(peer)return;
@@ -480,7 +483,7 @@ function wTick(){
 function wData(d){
   if(!d)return;
   if(d.t==='doc'){const same=W.doc&&W.doc.text===d.text;W.doc=d;if(!same)setLines($('msc'),d.text);wLayout()}
-  else if(d.t==='pos'){W.k=d.k;W.f=d.f;W.th=d.th||1;W.pl=d.pl;W.pps=d.pps;W.t=performance.now();
+  else if(d.t==='pos'){W.k=d.k;W.f=d.f;W.th=d.th||1;W.pl=d.pl;W.pps=d.pps;W.t=performance.now();if(d.fs)$('mIfs').textContent=d.fs;
     $('mPlay').textContent=d.pl||d.cd?'❚❚':'▶';$('mState').textContent=!d.on?'iPad 在編輯畫面':d.cd?'倒數中':d.pl?'播放中・速 '+d.sp:'暫停・速 '+d.sp}
 }
 async function startWatch(code){
@@ -502,7 +505,7 @@ async function startWatch(code){
     else setSt($('wSt'),'err','連線錯誤：'+e.type);
   });
 }
-$('mctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.z){wfs=Math.min(120,Math.max(14,wfs+(+b.dataset.z)*2));try{localStorage.setItem('tp-wfs',String(wfs))}catch(_){}wLayout();return}if(!b||!wConn||!wConn.open)return;wConn.send({t:'cmd',a:b.dataset.c})});
+$('mon').addEventListener('click',e=>{if(!e.target.closest('#mctl,.mz'))return;const b=e.target.closest('button');if(b&&b.dataset.z){wfs=Math.min(120,Math.max(14,wfs+(+b.dataset.z)*2));try{localStorage.setItem('tp-wfs',String(wfs))}catch(_){}wLayout();return}if(!b||!wConn||!wConn.open)return;wConn.send({t:'cmd',a:b.dataset.c})});
 new ResizeObserver(()=>wLayout()).observe($('mv'));
 
 const wq=new URLSearchParams(location.search).get('watch')||((location.hash.match(/^#watch-(\d{6})$/)||[])[1]);
